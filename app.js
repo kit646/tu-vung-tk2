@@ -699,13 +699,18 @@
 
   // Keyboard shortcuts for flashcards & typing
   document.addEventListener('keydown', e => {
-    if (currentMode === 'typing' && e.code === 'Enter') {
+    if (currentMode === 'typing') {
       if (!typeList[typeIndex]) return;
-      if (typeLocked) {
+      if ((e.key === '/' || (e.code === 'Enter' && e.shiftKey)) && !typeLocked) {
+        e.preventDefault();
+        document.getElementById('typeSkipBtn').click();
+        return;
+      }
+      if (e.code === 'Enter' && typeLocked) {
         e.preventDefault();
         document.getElementById('typeNextBtn').click();
+        return;
       }
-      return;
     }
 
     if (currentMode !== 'flashcard' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
