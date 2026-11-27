@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+          <title>Cambridge One & TK2 Vocab Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">C1</div>
+        <div>
+          <h1>Cambridge Vocab Studio</h1>
+          <p class="subtitle">Từ vựng Assignments 2–6 &amp; Đề ôn TK2 (Progress Test 2)</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="progress-pill" title="Số từ đã đánh dấu thuộc">
+          <span class="dot"></span>
+          <span>Đã thuộc: <strong id="masteredCount">0</strong> / <span id="totalCount">0</span></span>
+        </div>
+        <button id="themeToggle" class="icon-btn" title="Đổi giao diện Sáng / Tối" aria-label="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="mode-tabs" role="tablist">
+      <button class="tab-btn active" data-mode="list">📖 Danh sách từ</button>
+      <button class="tab-btn" data-mode="flashcard">🃏 Flashcards</button>
+      <button class="tab-btn" data-mode="quiz">📝 Trắc nghiệm</button>
+      <button class="tab-btn" data-mode="typing">⌨️ Luyện gõ</button>
+    </nav>
+
+    <!-- Filter Bar -->
+    <section class="filter-bar">
+      <div class="filter-group">
+        <label for="assignmentFilter">Assignment</label>
+        <select id="assignmentFilter">
+          <option value="all">Tất cả (Assignments 2–6 &amp; TK2)</option>
+          <option value="2">Assignment 2 (Jobs, Studying, Time)</option>
+          <option value="3">Assignment 3 (Verbs, Tech, Frequency)</option>
+          <option value="4">Assignment 4 (Food, Cooking, Containers)</option>
+          <option value="5">Assignment 5 (City Places, Furniture)</option>
+          <option value="6">Assignment 6 (Family, Dates, Irregular Verbs)</option>
+          <option value="tk2">Đề TK2 — Progress Test 2 (13 đề)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="topicFilter">Chủ đề</label>
+        <select id="topicFilter">
+          <option value="all">Tất cả chủ đề</option>
+        </select>
+      </div>
+
+      <div class="filter-group search-group" id="searchGroup">
+        <label for="searchInput">Tìm kiếm</label>
+        <input id="searchInput" type="search" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt..." />
+      </div>
+
+      <div class="filter-group checkbox-group">
+        <label class="toggle-label">
+          <input type="checkbox" id="unmasteredOnly" />
+          <span>Chỉ từ chưa thuộc</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Main Content Views -->
+    <main class="main-content">
+      <!-- 1. LIST VIEW -->
+      <section id="view-list" class="view active">
+        <div class="list-meta">
+          <span id="listResultCount">Hiển thị 0 từ</span>
+          <button id="resetProgressBtn" class="ghost-btn danger-text">Đặt lại tiến độ</button>
+        </div>
+        <div id="vocabGrid" class="vocab-grid"></div>
+      </section>
+
+      <!-- 2. FLASHCARD VIEW -->
+      <section id="view-flashcard" class="view">
+        <div class="study-controls">
+          <span id="fcCounter" class="counter-badge">1 / 10</span>
+          <div class="control-btns">
+            <button id="fcShuffleBtn" class="secondary-btn">🔀 Trộn thẻ</button>
+            <button id="fcSpeakBtn" class="secondary-btn">🔊 Phát âm (S)</button>
+            <button id="fcMasterBtn" class="secondary-btn">✓ Đánh dấu thuộc (M)</button>
+          </div>
+        </div>
+
+        <div class="flashcard-stage">
+          <div id="flashcard" class="flashcard" tabindex="0">
+            <div class="flashcard-inner">
+              <div class="flashcard-face flashcard-front">
+                <span class="fc-tag" id="fcTopicFront">Topic</span>
+                <h2 id="fcWord">word</h2>
+                <p class="fc-ipa" id="fcIpa">/ipa/</p>
+                <span class="fc-pos" id="fcPos">n</span>
+                <p class="fc-hint">Nhấn Space hoặc click vào thẻ để lật</p>
+              </div>
+              <div class="flashcard-face flashcard-back">
+                <span class="fc-tag" id="fcTopicBack">Topic</span>
+                <h3 id="fcMeaning">Nghĩa tiếng Việt</h3>
+                <div class="fc-example-box">
+                  <p class="fc-example-label">Ví dụ trong bài:</p>
+                  <p id="fcExample" class="fc-example">Example sentence</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flashcard-nav">
+          <button id="fcPrevBtn" class="primary-btn">← Thẻ trước</button>
+          <button id="fcFlipBtn" class="secondary-btn">Lật thẻ (Space)</button>
+          <button id="fcNextBtn" class="primary-btn">Thẻ tiếp →</button>
+        </div>
+      </section>
+
+      <!-- 3. QUIZ VIEW -->
+      <section id="view-quiz" class="view">
+        <div class="study-controls">
+          <div class="quiz-stats">
+            <span id="quizCounter" class="counter-badge">Câu 1 / 10</span>
+            <span class="counter-badge accent">Điểm: <strong id="quizScore">0</strong></span>
+            <span class="counter-badge streak">🔥 Chuỗi: <strong id="quizStreak">0</strong></span>
+          </div>
+          <div class="control-btns">
+            <select id="quizDirection" class="mini-select">
+              <option value="en-vi">Anh → Việt</option>
+              <option value="vi-en">Việt → Anh</option>
+              <option value="context">Điền vào câu ví dụ</option>
+            </select>
+            <button id="quizRestartBtn" class="secondary-btn">↻ Làm bài mới</button>
+          </div>
+        </div>
+
+        <div id="quizCard" class="quiz-card">
+          <div class="quiz-prompt-area">
+            <span class="fc-tag" id="quizTopic">Topic</span>
+            <h2 id="quizPrompt">Prompt</h2>
+            <p id="quizSubPrompt" class="quiz-subprompt"></p>
+            <button id="quizSpeakBtn" class="ghost-btn">🔊 Nghe phát âm</button>
+          </div>
+          <div id="quizOptions" class="quiz-options"></div>
+          <div id="quizFeedback" class="feedback-banner hidden"></div>
+          <div class="quiz-footer">
+            <button id="quizNextBtn" class="primary-btn hidden">Câu tiếp theo →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. TYPING VIEW -->
+      <section id="view-typing" class="view">
+        <div class="study-controls">
+          <div class="quiz-stats">
+            <span id="typeCounter" class="counter-badge">Từ 1 / 10</span>
+            <span class="counter-badge accent">Đúng: <strong id="typeScore">0</strong></span>
+          </div>
+          <div class="control-btns">
+            <button id="typeSpeakBtn" class="secondary-btn">🔊 Nghe từ</button>
+            <button id="typeHintBtn" class="secondary-btn">💡 Gợi ý chữ cái</button>
+            <button id="typeRestartBtn" class="secondary-btn">↻ Trộn lại</button>
+          </div>
+        </div>
+
+        <div class="quiz-card">
+          <div class="quiz-prompt-area">
+            <span class="fc-tag" id="typeTopic">Topic</span>
+            <h2 id="typeMeaning">Nghĩa tiếng Việt</h2>
+            <p id="typeExampleBlank" class="quiz-subprompt"></p>
+            <p id="typeHintText" class="hint-text"></p>
+          </div>
+
+          <form id="typeForm" class="type-form">
+            <input id="typeInput" type="text" autocomplete="off" spellcheck="false" placeholder="Gõ từ tiếng Anh tương ứng..." />
+            <button type="submit" class="primary-btn">Kiểm tra</button>
+          </form>
+
+          <div id="typeFeedback" class="feedback-banner hidden"></div>
+          <div class="quiz-footer">
+            <button id="typeSkipBtn" class="ghost-btn">Bỏ qua / Xem đáp án</button>
+            <button id="typeNextBtn" class="primary-btn hidden">Từ tiếp theo →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="vocab-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
