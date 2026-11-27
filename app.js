@@ -683,8 +683,31 @@
     }
   });
 
-  // Keyboard shortcuts for flashcards
+  // Keyboard shortcuts for flashcards & typing
   document.addEventListener('keydown', e => {
+    if (currentMode === 'typing' && e.code === 'Space') {
+      if (!typeList[typeIndex]) return;
+      if (typeLocked) {
+        e.preventDefault();
+        document.getElementById('typeNextBtn').click();
+        return;
+      }
+      const input = document.getElementById('typeInput');
+      if (document.activeElement === input) {
+        const item = typeList[typeIndex];
+        const target = getTargetWord(item).toLowerCase();
+        const val = input.value.trim().toLowerCase();
+        if (!val) return;
+        const isExactMatch = val === target || val === item.word.toLowerCase();
+        const isMultiWordPrefix = target.includes(' ') && target.startsWith(val + ' ');
+        if (isExactMatch || !isMultiWordPrefix) {
+          e.preventDefault();
+          document.getElementById('typeForm').requestSubmit();
+        }
+      }
+      return;
+    }
+
     if (currentMode !== 'flashcard' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     if (e.code === 'Space') {
       e.preventDefault();
