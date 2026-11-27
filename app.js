@@ -502,6 +502,13 @@
     saveSession();
   });
   document.getElementById('quizRestartBtn').addEventListener('click', initQuiz);
+  document.getElementById('quizResetBtn').addEventListener('click', () => {
+    if (!confirm('Bạn có chắc muốn xóa toàn bộ tiến độ Trắc nghiệm đã lưu?')) return;
+    Object.keys(scopes).forEach(k => {
+      if (scopes[k] && scopes[k].quiz) delete scopes[k].quiz;
+    });
+    initQuiz();
+  });
   quizDirectionEl.addEventListener('change', () => {
     restoreScopeStates();
     renderQuizQuestion();
@@ -645,6 +652,13 @@
     saveSession();
   });
   document.getElementById('typeRestartBtn').addEventListener('click', initTyping);
+  document.getElementById('typeResetBtn').addEventListener('click', () => {
+    if (!confirm('Bạn có chắc muốn xóa toàn bộ tiến độ Luyện gõ đã lưu?')) return;
+    Object.keys(scopes).forEach(k => {
+      if (scopes[k] && scopes[k].typing) delete scopes[k].typing;
+    });
+    initTyping();
+  });
 
   // ==================== NAVIGATION & EVENTS ====================
   function switchMode(mode) {
