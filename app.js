@@ -598,7 +598,11 @@
   }
 
   function handleTypeSubmit() {
-    if (typeLocked || !typeList[typeIndex]) return;
+    if (!typeList[typeIndex]) return;
+    if (typeLocked) {
+      document.getElementById('typeNextBtn').click();
+      return;
+    }
     const item = typeList[typeIndex];
     const target = getTargetWord(item).toLowerCase();
     const val = document.getElementById('typeInput').value.trim().toLowerCase();
@@ -618,14 +622,6 @@
       nextBtn.classList.remove('hidden');
       skipBtn.classList.add('hidden');
       saveSession();
-      if (isMobileTouch()) {
-        clearTimeout(typeAutoNextTimer);
-        typeAutoNextTimer = setTimeout(() => {
-          if (currentMode === 'typing' && typeLocked && typeLastStatus === 'correct') {
-            document.getElementById('typeNextBtn').click();
-          }
-        }, 350);
-      }
     } else {
       feedbackEl.textContent = 'Chưa chính xác, hãy thử lại hoặc bấm Gợi ý!';
       feedbackEl.className = 'feedback-banner error';
