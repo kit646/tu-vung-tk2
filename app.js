@@ -3,17 +3,17 @@
   const vocabById = new Map(allVocab.map(item => [item.id, item]));
   const STORAGE_KEY = 'cambridge_vocab_mastered_v1';
   const THEME_KEY = 'cambridge_vocab_theme_v1';
-  const SESSION_KEY = 'cambridge_vocab_session_v1';
+  const SESSION_KEY = 'cambridge_vocab_session_v2';
 
   let masteredIds = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'));
   let currentMode = 'list';
   let filteredVocab = [...allVocab];
+  let scopes = {}; // { scopeKey: { fc: {...}, quiz: {...}, typing: {...} } }
 
-  // Flashcard state
+  // Active states
   let fcList = [];
   let fcIndex = 0;
 
-  // Quiz state
   let quizList = [];
   let quizIndex = 0;
   let quizScore = 0;
@@ -22,7 +22,6 @@
   let quizChoicesIds = [];
   let quizSelectedId = null;
 
-  // Typing state
   let typeList = [];
   let typeIndex = 0;
   let typeScore = 0;
@@ -51,7 +50,41 @@
     localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
   });
 
+  function getScopeKey() {
+    return `${assignmentFilter.value}::${topicFilter.value}::${unmasteredOnly.checked ? '1' : '0'}`;
+  }
+
+  function getQuizScopeKey() {
+    return `${getScopeKey()}::${quizDirectionEl.value}`;
+  }
+
   function saveSession() {
+    const sk = getScopeKey();
+    const qsk = getQuizScopeKey();
+    if (!scopes[sk]) scopes[sk] = {};
+    if (!scopes[qsk]) scopes[qsk] = {};
+
+    scopes[sk].fc = {
+      ids: fcList.map(x => x.id),
+      index: fcIndex
+    };
+    scopes[qsk].quiz = {
+      ids: quizList.map(x => x.id),
+      index: quizIndex,
+      score: quizScore,
+      streak: quizStreak,
+      locked: quizLocked,
+      choicesIds: quizChoicesIds,
+      selectedId: quizSelectedId
+    };
+    scopes[sk].typing = {
+      ids: typeList.map(x => x.id),
+      index: typeIndex,
+      score: typeScore,
+      locked: typeLocked,
+      lastStatus: typeLastStatus
+    };
+
     const payload = {
       currentMode,
       assignment: assignmentFilter.value,
@@ -59,20 +92,7 @@
       search: searchInput.value,
       unmasteredOnly: unmasteredOnly.checked,
       quizDirection: quizDirectionEl.value,
-      fcIds: fcList.map(x => x.id),
-      fcIndex,
-      quizIds: quizList.map(x => x.id),
-      quizIndex,
-      quizScore,
-      quizStreak,
-      quizLocked,
-      quizChoicesIds,
-      quizSelectedId,
-      typeIds: typeList.map(x => x.id),
-      typeIndex,
-      typeScore,
-      typeLocked,
-      typeLastStatus
+      scopes
     };
     localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
   }
@@ -88,6 +108,53 @@
   function resolveIds(ids) {
     if (!Array.isArray(ids)) return [];
     return ids.map(id => vocabById.get(id)).filter(Boolean);
+  }
+
+  function restoreScopeStates() {
+    const sk = getScopeKey();
+    const qsk = getQuizScopeKey();
+    const s = scopes[sk] || {};
+    const qs = scopes[qsk] || {};
+
+    if (s.fc && Array.isArray(s.fc.ids) && s.fc.ids.length) {
+      fcList = resolveIds(s.fc.ids);
+      fcIndex = Number.isInteger(s.fc.index) ? s.fc.index : 0;
+    } else {
+      fcList = [...filteredVocab];
+      fcIndex = 0;
+    }
+
+    if (qs.quiz && Array.isArray(qs.quiz.ids) && qs.quiz.ids.length) {
+      quizList = resolveIds(qs.quiz.ids);
+      quizIndex = Number.isInteger(qs.quiz.index) ? qs.quiz.index : 0;
+      quizScore = Number.isInteger(qs.quiz.score) ? qs.quiz.score : 0;
+      quizStreak = Number.isInteger(qs.quiz.streak) ? qs.quiz.streak : 0;
+      quizLocked = Boolean(qs.quiz.locked);
+      quizChoicesIds = Array.isArray(qs.quiz.choicesIds) ? qs.quiz.choicesIds : [];
+      quizSelectedId = qs.quiz.selectedId || null;
+    } else {
+      quizList = shuffleArray(filteredVocab).slice(0, 15);
+      quizIndex = 0;
+      quizScore = 0;
+      quizStreak = 0;
+      quizLocked = false;
+      quizChoicesIds = [];
+      quizSelectedId = null;
+    }
+
+    if (s.typing && Array.isArray(s.typing.ids) && s.typing.ids.length) {
+      typeList = resolveIds(s.typing.ids);
+      typeIndex = Number.isInteger(s.typing.index) ? s.typing.index : 0;
+      typeScore = Number.isInteger(s.typing.score) ? s.typing.score : 0;
+      typeLocked = Boolean(s.typing.locked);
+      typeLastStatus = s.typing.lastStatus || null;
+    } else {
+      typeList = shuffleArray(filteredVocab).slice(0, 15);
+      typeIndex = 0;
+      typeScore = 0;
+      typeLocked = false;
+      typeLastStatus = null;
+    }
   }
 
   // Speech synthesis helper
@@ -129,6 +196,8 @@
     });
     if ([...topics].includes(prev)) {
       topicFilter.value = prev;
+    } else {
+      topicFilter.value = 'all';
     }
   }
 
@@ -150,14 +219,13 @@
     });
   }
 
-  function applyFilters(resetModes = true) {
+  function applyFilters() {
     computeFilteredVocab();
     renderList();
-    if (resetModes) {
-      if (currentMode === 'flashcard') initFlashcards();
-      if (currentMode === 'quiz') initQuiz();
-      if (currentMode === 'typing') initTyping();
-    }
+    restoreScopeStates();
+    if (currentMode === 'flashcard') renderFlashcard();
+    if (currentMode === 'quiz') renderQuizQuestion();
+    if (currentMode === 'typing') renderTypingQuestion();
     saveSession();
   }
 
@@ -362,7 +430,6 @@
       speakBtn.classList.add('hidden');
     }
 
-    // Reuse saved choices for current question if available, else generate
     let choices = resolveIds(quizChoicesIds);
     if (choices.length !== 4 || !choices.some(c => c.id === item.id)) {
       const distractors = shuffleArray(allVocab.filter(v => v.id !== item.id)).slice(0, 3);
@@ -435,7 +502,11 @@
     saveSession();
   });
   document.getElementById('quizRestartBtn').addEventListener('click', initQuiz);
-  quizDirectionEl.addEventListener('change', initQuiz);
+  quizDirectionEl.addEventListener('change', () => {
+    restoreScopeStates();
+    renderQuizQuestion();
+    saveSession();
+  });
 
   // ==================== 4. TYPING VIEW ====================
   function getTargetWord(item) {
@@ -582,18 +653,9 @@
     currentMode = mode;
     document.getElementById('searchGroup').style.display = currentMode === 'list' ? 'flex' : 'none';
 
-    if (currentMode === 'flashcard') {
-      if (!fcList.length) initFlashcards();
-      else renderFlashcard();
-    }
-    if (currentMode === 'quiz') {
-      if (!quizList.length) initQuiz();
-      else renderQuizQuestion();
-    }
-    if (currentMode === 'typing') {
-      if (!typeList.length) initTyping();
-      else renderTypingQuestion();
-    }
+    if (currentMode === 'flashcard') renderFlashcard();
+    if (currentMode === 'quiz') renderQuizQuestion();
+    if (currentMode === 'typing') renderTypingQuestion();
     saveSession();
   }
 
@@ -603,17 +665,21 @@
 
   assignmentFilter.addEventListener('change', () => {
     populateTopics();
-    applyFilters(true);
+    applyFilters();
   });
-  topicFilter.addEventListener('change', () => applyFilters(true));
-  searchInput.addEventListener('input', () => applyFilters(true));
-  unmasteredOnly.addEventListener('change', () => applyFilters(true));
+  topicFilter.addEventListener('change', applyFilters);
+  searchInput.addEventListener('input', () => {
+    computeFilteredVocab();
+    renderList();
+    saveSession();
+  });
+  unmasteredOnly.addEventListener('change', applyFilters);
 
   document.getElementById('resetProgressBtn').addEventListener('click', () => {
     if (confirm('Bạn có chắc muốn xóa toàn bộ trạng thái "Đã thuộc"?')) {
       masteredIds.clear();
       saveMastered();
-      applyFilters(false);
+      applyFilters();
     }
   });
 
@@ -644,30 +710,14 @@
     if (saved.search) searchInput.value = saved.search;
     if (typeof saved.unmasteredOnly === 'boolean') unmasteredOnly.checked = saved.unmasteredOnly;
     if (saved.quizDirection) quizDirectionEl.value = saved.quizDirection;
+    if (saved.scopes && typeof saved.scopes === 'object') scopes = saved.scopes;
 
     computeFilteredVocab();
     renderList();
-
-    fcList = resolveIds(saved.fcIds);
-    fcIndex = Number.isInteger(saved.fcIndex) ? saved.fcIndex : 0;
-
-    quizList = resolveIds(saved.quizIds);
-    quizIndex = Number.isInteger(saved.quizIndex) ? saved.quizIndex : 0;
-    quizScore = Number.isInteger(saved.quizScore) ? saved.quizScore : 0;
-    quizStreak = Number.isInteger(saved.quizStreak) ? saved.quizStreak : 0;
-    quizLocked = Boolean(saved.quizLocked);
-    quizChoicesIds = Array.isArray(saved.quizChoicesIds) ? saved.quizChoicesIds : [];
-    quizSelectedId = saved.quizSelectedId || null;
-
-    typeList = resolveIds(saved.typeIds);
-    typeIndex = Number.isInteger(saved.typeIndex) ? saved.typeIndex : 0;
-    typeScore = Number.isInteger(saved.typeScore) ? saved.typeScore : 0;
-    typeLocked = Boolean(saved.typeLocked);
-    typeLastStatus = saved.typeLastStatus || null;
-
+    restoreScopeStates();
     switchMode(saved.currentMode || 'list');
   } else {
     populateTopics();
-    applyFilters(true);
+    applyFilters();
   }
 })();
