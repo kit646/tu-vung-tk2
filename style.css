@@ -347,6 +347,13 @@ body {
   border-top: 1px dashed var(--border);
 }
 
+.vc-example-vi {
+  font-size: 0.83rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 3px;
+}
+
 /* Study Controls */
 .study-controls {
   display: flex;
@@ -546,6 +553,13 @@ body {
 
 .fc-example {
   font-size: 0.98rem;
+}
+
+.fc-example-vi {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: 6px;
 }
 
 .flashcard-nav {

@@ -145,6 +145,7 @@
         </div>
         <div class="vc-meaning">${item.meaning}</div>
         <div class="vc-example">"${item.example}"</div>
+        ${item.exampleVi ? `<div class="vc-example-vi">↳ ${item.exampleVi}</div>` : ''}
       `;
 
       card.querySelector('.speak-btn').addEventListener('click', () => speak(item.word));
@@ -189,6 +190,7 @@
       document.getElementById('fcPos').textContent = '-';
       document.getElementById('fcMeaning').textContent = 'Hãy đổi bộ lọc để tiếp tục';
       document.getElementById('fcExample').textContent = '';
+      document.getElementById('fcExampleVi').textContent = '';
       return;
     }
 
@@ -202,6 +204,7 @@
     document.getElementById('fcPos').textContent = item.pos;
     document.getElementById('fcMeaning').textContent = item.meaning;
     document.getElementById('fcExample').textContent = `"${item.example}"`;
+    document.getElementById('fcExampleVi').textContent = item.exampleVi ? `↳ ${item.exampleVi}` : '';
 
     const isMastered = masteredIds.has(item.id);
     masterBtn.classList.toggle('active', isMastered);
