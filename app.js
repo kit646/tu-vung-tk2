@@ -30,8 +30,9 @@
   let typeAutoNextTimer = null;
 
   const isMobileTouch = () =>
+    'ontouchstart' in window ||
     window.matchMedia('(pointer: coarse)').matches ||
-    (navigator.maxTouchPoints > 0 && window.innerWidth <= 900);
+    (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024);
 
   // DOM refs
   const assignmentFilter = document.getElementById('assignmentFilter');
@@ -596,8 +597,7 @@
     }
   }
 
-  document.getElementById('typeForm').addEventListener('submit', e => {
-    e.preventDefault();
+  function handleTypeSubmit() {
     if (typeLocked || !typeList[typeIndex]) return;
     const item = typeList[typeIndex];
     const target = getTargetWord(item).toLowerCase();
@@ -615,7 +615,6 @@
       document.getElementById('typeScore').textContent = typeScore;
       feedbackEl.textContent = `Chính xác! ${item.word} (${item.ipa})`;
       feedbackEl.className = 'feedback-banner success';
-      speak(target);
       nextBtn.classList.remove('hidden');
       skipBtn.classList.add('hidden');
       saveSession();
@@ -625,11 +624,27 @@
           if (currentMode === 'typing' && typeLocked && typeLastStatus === 'correct') {
             document.getElementById('typeNextBtn').click();
           }
-        }, 850);
+        }, 350);
       }
     } else {
       feedbackEl.textContent = 'Chưa chính xác, hãy thử lại hoặc bấm Gợi ý!';
       feedbackEl.className = 'feedback-banner error';
+    }
+  }
+
+  document.getElementById('typeForm').addEventListener('submit', e => {
+    e.preventDefault();
+    handleTypeSubmit();
+  });
+
+  document.getElementById('typeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      if (typeLocked) {
+        document.getElementById('typeNextBtn').click();
+      } else {
+        handleTypeSubmit();
+      }
     }
   });
 
