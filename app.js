@@ -27,6 +27,11 @@
   let typeScore = 0;
   let typeLocked = false;
   let typeLastStatus = null; // 'correct' | 'skipped' | null
+  let typeAutoNextTimer = null;
+
+  const isMobileTouch = () =>
+    window.matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && window.innerWidth <= 900);
 
   // DOM refs
   const assignmentFilter = document.getElementById('assignmentFilter');
@@ -614,6 +619,14 @@
       nextBtn.classList.remove('hidden');
       skipBtn.classList.add('hidden');
       saveSession();
+      if (isMobileTouch()) {
+        clearTimeout(typeAutoNextTimer);
+        typeAutoNextTimer = setTimeout(() => {
+          if (currentMode === 'typing' && typeLocked && typeLastStatus === 'correct') {
+            document.getElementById('typeNextBtn').click();
+          }
+        }, 850);
+      }
     } else {
       feedbackEl.textContent = 'Chưa chính xác, hãy thử lại hoặc bấm Gợi ý!';
       feedbackEl.className = 'feedback-banner error';
@@ -645,6 +658,7 @@
   });
 
   document.getElementById('typeNextBtn').addEventListener('click', () => {
+    clearTimeout(typeAutoNextTimer);
     typeIndex++;
     typeLocked = false;
     typeLastStatus = null;
